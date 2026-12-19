@@ -11,7 +11,7 @@ services:
     volumes:
       - ./scripts/entrypoint.sh:/usr/local/bin/wp-entrypoint.sh:ro
       - ./wordpress:/var/www/vhosts/localhost/html
-      - ./ols/httpd.conf:/usr/local/lsws/conf/httpd_config.conf
+      - ./ols/httpd.conf:/opt/wp-lomp/httpd_config.conf:ro
       - ./ols/vhost.conf:/usr/local/lsws/conf/vhosts/localhost/vhconf.conf:ro
       - ./ols/php.ini:/usr/local/lsws/lsphp83/etc/php/8.3/litespeed/php.ini:ro
       - ./ssl:/usr/local/lsws/conf/vhosts/localhost/ssl

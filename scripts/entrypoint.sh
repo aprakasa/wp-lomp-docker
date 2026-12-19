@@ -174,17 +174,25 @@ generate_self_signed_cert() {
 }
 
 configure_ols_workers() {
+    # Render httpd_config.conf from the read-only template on every start so
+    # OLS_WORKERS changes always apply and the host file is never modified.
     local workers="${OLS_WORKERS:-4}"
+    local template="/opt/wp-lomp/httpd_config.conf"
     local config_file="/usr/local/lsws/conf/httpd_config.conf"
-    if [ -f "${config_file}" ]; then
-        log "Configuring OLS workers to ${workers}..."
-        local tmp_file="/tmp/httpd_config.tmp"
-        sed -e "s/PHP_LSAPI_CHILDREN=[0-9]*/PHP_LSAPI_CHILDREN=${workers}/" \
-            -e "s/maxConns\s*35/maxConns                       ${workers}/" \
-            "${config_file}" > "${tmp_file}"
-        cat "${tmp_file}" > "${config_file}"
-        rm -f "${tmp_file}"
+    if ! [[ "${workers}" =~ ^[1-9][0-9]*$ ]]; then
+        log "ERROR: OLS_WORKERS must be a positive integer (got '${workers}')"
+        exit 1
     fi
+    if [ ! -f "${template}" ]; then
+        log "ERROR: OLS config template not found at ${template}"
+        exit 1
+    fi
+    log "Rendering OLS config with ${workers} workers..."
+    # Only touch the lsphp extProcessor block (other blocks also have maxConns)
+    sed -E '/^extProcessor lsphp\{/,/^\}/{
+        s/^([[:space:]]*maxConns[[:space:]]+)[0-9]+/\1'"${workers}"'/
+        s/(PHP_LSAPI_CHILDREN=)[0-9]+/\1'"${workers}"'/
+    }' "${template}" > "${config_file}"
 }
 
 log "Starting entrypoint for domain: ${DOMAIN}"
