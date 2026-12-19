@@ -41,6 +41,8 @@ fi
 OLS_CONTAINER="${COMPOSE_PROJECT_NAME}-ols"
 SSL_DIR="$(cd "$(dirname "$0")/.." && pwd)/ssl"
 SSL_CONTAINER_DIR="/usr/local/lsws/conf/vhosts/localhost/ssl"
+# Must match the /.well-known/acme-challenge/ context in ols/vhost.conf
+ACME_WEBROOT="/var/www/certbot"
 
 echo "[SSL] Checking if OLS container is running..."
 if ! docker ps --format '{{.Names}}' | grep -q "^${OLS_CONTAINER}$"; then
@@ -79,7 +81,7 @@ if [ "${DOMAIN_IP}" != "${SERVER_IP}" ]; then
 fi
 
 echo "[SSL] Verifying ACME challenge path is reachable..."
-ACME_TEST_DIR="/var/www/vhosts/localhost/html/.well-known/acme-challenge"
+ACME_TEST_DIR="${ACME_WEBROOT}/.well-known/acme-challenge"
 docker exec "${OLS_CONTAINER}" bash -c "
     mkdir -p '${ACME_TEST_DIR}'
     echo 'test' > '${ACME_TEST_DIR}/test.txt'
@@ -109,7 +111,7 @@ set -e
 
 DOMAIN='${DOMAIN}'
 EMAIL='${EMAIL}'
-WEBROOT='/var/www/vhosts/localhost/html'
+WEBROOT='${ACME_WEBROOT}'
 
 echo '[SSL] Installing acme.sh if needed...'
 if [ ! -f /root/.acme.sh/acme.sh ]; then
