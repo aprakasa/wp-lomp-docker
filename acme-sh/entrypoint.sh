@@ -36,7 +36,7 @@ fi
 
 echo "[acme-sh] Obtaining SSL certificate for ${DOMAIN}..."
 
-ACME_ARGS="--webroot ${WEBROOT} -d ${DOMAIN} --keylength ec-256"
+ACME_ARGS="--webroot ${WEBROOT} -d ${DOMAIN} --keylength ec-384"
 
 if [ "${SSL_STAGING}" = "1" ]; then
     ACME_ARGS="${ACME_ARGS} --staging"
