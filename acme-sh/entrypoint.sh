@@ -5,7 +5,6 @@ DOMAIN="${DOMAIN:-localhost}"
 SSL="${SSL:-0}"
 SSL_STAGING="${SSL_STAGING:-0}"
 EMAIL="${EMAIL:-}"
-OLS_CONTAINER="${OLS_CONTAINER:-wp-ols}"
 SSL_DIR="/ssl"
 WEBROOT="/webroot"
 
@@ -52,10 +51,10 @@ if ! acme.sh --issue ${ACME_ARGS}; then
     exec sleep 3600
 fi
 
+# No reload command: the OLS container watches these files and restarts itself
 acme.sh --install-cert -d "${DOMAIN}" --ecc \
     --fullchain-file "${SSL_DIR}/ssl.crt" \
-    --key-file "${SSL_DIR}/ssl.key" \
-    --reloadcmd "docker exec ${OLS_CONTAINER} /usr/local/lsws/bin/lswsctrl restart 2>/dev/null || true"
+    --key-file "${SSL_DIR}/ssl.key"
 
 chmod 640 "${SSL_DIR}/ssl.key" 2>/dev/null || true
 chmod 644 "${SSL_DIR}/ssl.crt" 2>/dev/null || true

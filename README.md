@@ -110,6 +110,8 @@ The `acme.sh` sidecar container will:
 3. Install the certificate to the shared `ssl/` directory
 4. Start a daemon for automatic daily renewal checks
 
+OpenLiteSpeed checks the `ssl/` directory every 30 seconds and restarts gracefully when the certificate changes, both on first issue and on renewal.
+
 A self-signed certificate is used as fallback until the real certificate is issued.
 
 > **Note:** The old `scripts/setup-ssl.sh` script is still available for manual SSL provisioning if needed.

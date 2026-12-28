@@ -3,6 +3,7 @@ set -e
 
 WP_ROOT="/var/www/vhosts/localhost/html"
 WP_CLI="wp --path=${WP_ROOT} --allow-root"
+SSL_DIR="/usr/local/lsws/conf/vhosts/localhost/ssl"
 
 log() {
     echo "[entrypoint] $*"
@@ -160,17 +161,45 @@ update_wp_urls_https() {
 }
 
 generate_self_signed_cert() {
-    local ssl_dir="/usr/local/lsws/conf/vhosts/localhost/ssl"
-    if [ ! -s "${ssl_dir}/ssl.key" ] || [ ! -s "${ssl_dir}/ssl.crt" ]; then
+    if [ ! -s "${SSL_DIR}/ssl.key" ] || [ ! -s "${SSL_DIR}/ssl.crt" ]; then
         log "Generating self-signed SSL certificate..."
-        mkdir -p "${ssl_dir}"
+        mkdir -p "${SSL_DIR}"
         openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-            -keyout "${ssl_dir}/ssl.key" \
-            -out "${ssl_dir}/ssl.crt" \
+            -keyout "${SSL_DIR}/ssl.key" \
+            -out "${SSL_DIR}/ssl.crt" \
             -subj "/CN=localhost" 2>/dev/null
-        chmod 640 "${ssl_dir}/ssl.key"
-        chmod 644 "${ssl_dir}/ssl.crt"
+        chmod 640 "${SSL_DIR}/ssl.key"
+        chmod 644 "${SSL_DIR}/ssl.crt"
     fi
+}
+
+cert_fingerprint() {
+    cat "${SSL_DIR}/ssl.crt" "${SSL_DIR}/ssl.key" 2>/dev/null | sha256sum
+}
+
+cert_matches_key() {
+    local crt_pub key_pub
+    crt_pub="$(openssl x509 -in "${SSL_DIR}/ssl.crt" -noout -pubkey 2>/dev/null)" || return 1
+    key_pub="$(openssl pkey -in "${SSL_DIR}/ssl.key" -pubout 2>/dev/null)" || return 1
+    [ -n "${crt_pub}" ] && [ "${crt_pub}" = "${key_pub}" ]
+}
+
+watch_certificate() {
+    # Restart OLS gracefully when the acme-sh sidecar installs a new certificate.
+    # $1 is the fingerprint of the certificate OLS was started with.
+    local loaded="$1" current
+    while sleep 30; do
+        current="$(cert_fingerprint)"
+        [ "${current}" != "${loaded}" ] || continue
+        # Key and certificate are written separately; wait until they match
+        cert_matches_key || continue
+        log "SSL certificate changed, restarting OpenLiteSpeed gracefully..."
+        if /usr/local/lsws/bin/lswsctrl restart; then
+            loaded="${current}"
+        else
+            log "WARNING: OpenLiteSpeed restart failed, will retry"
+        fi
+    done
 }
 
 configure_ols_workers() {
@@ -227,6 +256,7 @@ setup_wp_cron() {
 log "Starting OpenLiteSpeed..."
 mkdir -p /var/www/certbot/.well-known/acme-challenge
 /watch-htaccess.sh &
+watch_certificate "$(cert_fingerprint)" &
 setup_wp_cron
 /usr/local/lsws/bin/lswsctrl start
 
