@@ -112,6 +112,8 @@ The `acme.sh` sidecar container will:
 
 OpenLiteSpeed checks the `ssl/` directory every 30 seconds and restarts gracefully when the certificate changes, both on first issue and on renewal.
 
+To switch from staging to production, set `SSL_STAGING=0` and run `docker compose up -d`: the staging certificate is replaced automatically. Changing `DOMAIN` also issues a new certificate. A production or custom certificate that already covers `DOMAIN` is kept.
+
 A self-signed certificate is used as fallback until the real certificate is issued.
 
 > **Note:** The old `scripts/setup-ssl.sh` script is still available for manual SSL provisioning if needed.
